@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>시계탑에 흐른 피 — 추리 &amp; 좌석 기록장</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Noto Sans KR', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b0c12;
+      color: #f3efe6;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+    .font-serif-kr {
+      font-family: 'Noto Serif KR', serif;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(212, 175, 55, 0.5);
+    }
+    .clock-dial-bg {
+      background:
+        radial-gradient(circle at center, rgba(212, 175, 55, 0.12) 0%, rgba(20, 22, 34, 0.92) 56%, rgba(11, 12, 18, 0.98) 100%);
+    }
+    .seat-node {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      touch-action: manipulation;
+    }
+    .seat-node:active {
+      transform: translate(-50%, -50%) scale(0.95);
+    }
+    .role-chip {
+      touch-action: manipulation;
+    }
+    @media (min-width: 768px) {
+      .app-shell {
+        height: var(--app-height, 100dvh);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        overflow: hidden;
+      }
+    }
+    @media (max-width: 767px) {
+      .desktop-split {
+        height: auto !important;
+        overflow: visible !important;
+      }
+    }
+  </style>
+</head>
+<body class="app-shell min-h-screen flex flex-col bg-[#0b0c12] text-[#f3efe6] select-none">
+
+  <!-- Top Header Bar -->
+  <header class="shrink-0 h-13 min-h-[52px] px-3 sm:px-4 border-b border-amber-500/20 bg-[#12131c]/95 backdrop-blur flex items-center justify-between gap-2 z-20">
+    <!-- Left: Brand + Edition Selector -->
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-700 to-rose-950 border border-amber-400/40 flex items-center justify-center shadow-md">
+          <i data-lucide="clock" class="w-4 h-4 text-amber-300"></i>
+        </div>
+        <div class="hidden sm:block leading-tight">
+          <h1 class="font-serif-kr text-sm font-bold text-amber-200 tracking-tight">시계탑에 흐른 피</h1>
+          <p class="text-[10px] text-slate-400">추리 &amp; 좌석 기록장</p>
+        </div>
+      </div>
+
+      <!-- Edition Tabs (compact) -->
+      <div id="editionTabs" class="flex items-center bg-[#0b0c12] p-0.5 rounded-lg border border-slate-700/70 overflow-x-auto">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Active Role Pool Setup Button -->
+      <button id="btnOpenRoleSetup" type="button" title="사용할 직업 선택"
+        class="h-8 px-2 sm:px-2.5 rounded-lg border border-slate-700/80 bg-[#181a26] hover:bg-[#232638] text-slate-200 flex items-center gap-1.5 text-[11px] sm:text-xs font-medium shrink-0 transition">
+        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-amber-300"></i>
+        <span id="roleSetupBtnLabel" class="hidden sm:inline">사용 직업</span>
+      </button>
+    </div>
+
+    <!-- Right: Player Count + Day/Night + Reset + ? Guide -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <!-- Player Count Stepper -->
+      <div class="flex items-center bg-[#0b0c12] border border-slate-700/80 rounded-lg px-1 py-0.5">
+        <button id="btnCountMinus" type="button" aria-label="인원 감소" class="w-7 h-7 flex items-center justify-center rounded hover:bg-slate-800 text-slate-300 active:scale-95">
+          <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+        </button>
+        <div class="px-1.5 text-center min-w-[44px]">
+          <span id="playerCountLabel" class="text-xs sm:text-sm font-bold text-amber-300">10인</span>
+        </div>
+        <button id="btnCountPlus" type="button" aria-label="인원 증가" class="w-7 h-7 flex items-center justify-center rounded hover:bg-slate-800 text-slate-300 active:scale-95">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <!-- Day / Night Timeline Stepper -->
+      <div id="phaseStepper" class="flex items-center bg-[#0b0c12] border border-slate-700/80 rounded-lg px-0.5 py-0.5">
+        <button id="btnPhasePrev" type="button" title="이전 낮/밤 기록 보기" aria-label="이전 단계"
+          class="w-7 h-7 flex items-center justify-center rounded hover:bg-slate-800 text-slate-300 disabled:opacity-30 disabled:pointer-events-none active:scale-95 transition">
+          <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+        </button>
+        <div id="phaseDisplay" class="px-1.5 sm:px-2 flex items-center gap-1 text-xs font-medium whitespace-nowrap">
+          <span id="phaseIcon">☀️</span>
+          <span id="phaseLabel" class="hidden xs:inline sm:inline">1일차 낮</span>
+        </div>
+        <button id="btnPhaseNext" type="button" title="다음 낮/밤으로 이동" aria-label="다음 단계"
+          class="w-7 h-7 flex items-center justify-center rounded hover:bg-slate-800 text-slate-300 active:scale-95 transition">
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <!-- Reset Button -->
+      <button id="btnResetConfirm" type="button" title="새 게임 초기화" class="h-8 px-2.5 rounded-lg border border-slate-700/80 bg-[#181a26] hover:bg-rose-950/60 hover:border-rose-500/40 text-slate-300 hover:text-rose-200 flex items-center gap-1 text-xs transition">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        <span class="hidden lg:inline">초기화</span>
+      </button>
+
+      <!-- Fullscreen Toggle Button -->
+      <button id="btnFullscreen" type="button" title="전체화면 전환" aria-label="전체화면 전환"
+        class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#181a26] hover:bg-[#232638] border border-slate-700/80 text-slate-300 hover:text-amber-200 flex items-center justify-center transition active:scale-95">
+        <i id="fullscreenIcon" data-lucide="maximize" class="w-4 h-4"></i>
+      </button>
+
+      <!-- Top-Right ? Reference Guide Button -->
+      <button id="btnOpenGuide" type="button" title="게임별 직업 및 특징 도감" aria-label="직업 도감 열기"
+        class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 flex items-center justify-center font-bold text-sm shadow-sm transition active:scale-95">
+        ?
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace: Optimized for Galaxy Fold 8 Unfolded Landscape (Side-by-Side) -->
+  <main class="desktop-split flex-1 grid grid-cols-1 md:grid-cols-12 min-h-0 overflow-hidden">
+
+    <!-- LEFT: Circular Seating Arrangement ("나" 기준 원형 좌석표) -->
+    <section class="md:col-span-7 lg:col-span-7 relative flex flex-col min-h-[360px] md:min-h-0 p-2 sm:p-3 border-b md:border-b-0 md:border-r border-slate-800/80 bg-[#0d0e16]">
+      <!-- Subtle top info strip inside seating area -->
+      <div class="flex items-center justify-between gap-2 mb-1 px-1 shrink-0 flex-wrap">
+        <div class="flex items-center gap-2 text-xs text-slate-400">
+          <span class="inline-flex items-center gap-1 text-amber-300/90 font-medium">
+            <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+            나(하단) 기준 시계방향
+          </span>
+          <span class="hidden sm:inline text-slate-600">|</span>
+          <span id="aliveCounter" class="text-slate-300 font-medium">생존 10 / 10</span>
+          <div id="historyBanner" class="hidden items-center gap-1.5 ml-1 px-2 py-0.5 rounded-md bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-[11px]">
+            <span>과거 기록 열람 중</span>
+            <button id="btnRestoreHere" type="button" class="underline font-bold text-amber-300 hover:text-amber-200">이 시점으로 복원</button>
+          </div>
+        </div>
+        <div id="setupCountsBar" class="flex items-center gap-1.5 text-[11px] font-medium">
+          <!-- Rendered by JS: 마을/이방/하수인/악마 -->
+        </div>
+      </div>
+
+      <!-- Circular Arena -->
+      <div id="seatingArena" class="relative flex-1 w-full h-full min-h-[300px] flex items-center justify-center overflow-hidden">
+        <!-- Decorative outer ring -->
+        <div id="clockRing" class="absolute rounded-full border border-amber-500/20 clock-dial-bg shadow-[0_0_60px_rgba(0,0,0,0.65)] pointer-events-none"></div>
+
+        <!-- Center Hub Info -->
+        <div id="centerHub" class="relative z-0 flex flex-col items-center justify-center text-center px-3 py-2 rounded-full pointer-events-none max-w-[190px] sm:max-w-[230px]">
+          <span id="hubEditionName" class="font-serif-kr text-xs sm:text-sm font-bold text-amber-200/90 leading-tight">소란 발생</span>
+          <span id="hubEditionSub" class="text-[10px] text-slate-400 mb-1.5">Trouble Brewing</span>
+          <div id="hubAssignedSummary" class="grid grid-cols-2 gap-x-2.5 gap-y-0.5 text-[10px] sm:text-[11px] bg-black/35 border border-slate-700/50 rounded-lg px-2.5 py-1.5">
+            <!-- Filled by JS -->
+          </div>
+          <p class="mt-1.5 text-[10px] text-slate-500 hidden sm:block">아이콘을 눌러 직업 기록</p>
+        </div>
+
+        <!-- Seat Nodes Container -->
+        <div id="seatsLayer" class="absolute inset-0 z-10">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: Selected Player Inspector & Role Selector -->
+    <section class="md:col-span-5 lg:col-span-5 flex flex-col min-h-0 bg-[#12141e]">
+      <!-- Selected Player Header Card -->
+      <div class="shrink-0 p-3 border-b border-slate-800/90 bg-[#161824] space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span id="inspSeatBadge" class="shrink-0 px-2 py-1 rounded-md text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40">
+              나 (1번)
+            </span>
+            <input id="inspNameInput" type="text" maxlength="14" placeholder="플레이어 이름 입력..."
+              class="w-full min-w-0 bg-[#0b0c12] border border-slate-700/80 focus:border-amber-400/70 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-slate-100 placeholder-slate-500 outline-none" />
+          </div>
+
+          <!-- Alive / Dead + Ghost Vote -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnToggleAlive" type="button" class="h-8 px-2.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1">
+              <!-- Rendered by JS -->
+            </button>
+            <button id="btnToggleGhostVote" type="button" title="사망 후 1회용 투표권 사용 여부" class="hidden h-8 px-2 rounded-lg text-[11px] font-medium border transition items-center gap-1">
+              👻 <span>투표권</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Current Assigned Role + Confidence + Clear -->
+        <div class="flex items-center justify-between gap-2 bg-[#0d0e15] border border-slate-800 rounded-xl p-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <div id="inspRoleIcon" class="w-9 h-9 rounded-lg bg-slate-800/80 border border-slate-700 flex items-center justify-center text-lg shrink-0">
+              ❔
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span id="inspRoleName" class="text-sm font-bold text-slate-200 truncate">예상 직업 미정</span>
+                <span id="inspRoleTeamBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded font-semibold"></span>
+              </div>
+              <p id="inspRoleAbility" class="text-[11px] text-slate-400 line-clamp-2 leading-snug">아래 목록에서 예상되는 직업을 선택하세요.</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btnToggleConfidence" type="button" class="h-7 px-2 rounded-md text-[11px] font-semibold border transition">
+              추정
+            </button>
+            <button id="btnClearRole" type="button" title="직업 지우기" class="h-7 w-7 rounded-md bg-slate-800/70 hover:bg-rose-950/70 text-slate-400 hover:text-rose-300 flex items-center justify-center transition">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Status Markers & Note -->
+        <div class="flex flex-col sm:flex-row md:flex-col lg:flex-row gap-2">
+          <div id="markerChips" class="flex items-center gap-1 flex-wrap shrink-0">
+            <!-- Rendered by JS -->
+          </div>
+          <input id="inspNoteInput" type="text" maxlength="80" placeholder="주장 / 밤 정보 / 특이사항 메모..."
+            class="flex-1 min-w-0 bg-[#0b0c12] border border-slate-700/70 focus:border-amber-400/70 rounded-lg px-2.5 py-1 text-xs text-slate-200 placeholder-slate-500 outline-none" />
+        </div>
+      </div>
+
+      <!-- Role Picker Filter Bar -->
+      <div class="shrink-0 px-3 py-2 border-b border-slate-800/70 flex items-center justify-between gap-2 bg-[#131520]">
+        <div id="pickerTeamFilters" class="flex items-center gap-1 overflow-x-auto">
+          <!-- Rendered by JS -->
+        </div>
+        <div class="relative shrink-0 w-28 sm:w-32">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="pickerSearch" type="text" placeholder="직업 검색"
+            class="w-full bg-[#0b0c12] border border-slate-700/80 focus:border-amber-400/60 rounded-md pl-7 pr-2 py-1 text-[11px] text-slate-200 placeholder-slate-500 outline-none" />
+        </div>
+      </div>
+
+      <!-- Scrollable Role Grid -->
+      <div id="rolePickerGrid" class="flex-1 overflow-y-auto p-2.5 sm:p-3 space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] hidden px-3.5 py-2 rounded-xl bg-[#1a1d2b]/95 border border-amber-400/40 text-xs text-amber-100 shadow-xl pointer-events-none"></div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-[#161824] border border-slate-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center gap-2.5 text-rose-300">
+        <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0"></i>
+        <h3 class="text-base font-bold">현재 기록을 초기화할까요?</h3>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        모든 자리의 예상 직업, 생존 상태, 메모가 지워지고 1일차 낮으로 돌아갑니다. (인원 수와 시트는 유지됩니다)
+      </p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btnResetCancel" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">취소</button>
+        <button id="btnResetExecute" type="button" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white">초기화하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Role Pool Setup Modal (게임 시작 전 사용/미사용 직업 선택) -->
+  <div id="roleSetupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4">
+    <div class="w-full max-w-4xl max-h-[90dvh] rounded-2xl bg-[#12141e] border border-amber-500/30 shadow-2xl flex flex-col overflow-hidden">
+      <div class="shrink-0 px-4 py-3 border-b border-slate-800 bg-[#171926] flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="font-serif-kr text-sm sm:text-base font-bold text-amber-200 truncate">사용 직업 설정</h2>
+          <p class="text-[11px] text-slate-400 truncate">이번 게임에서 제외할 직업을 끄면 우측 직업 선택 목록에서 숨겨집니다.</p>
+        </div>
+        <button id="btnCloseRoleSetup" type="button" aria-label="닫기" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="shrink-0 px-4 py-2 border-b border-slate-800/80 bg-[#141621] flex flex-wrap items-center justify-between gap-2">
+        <div id="roleSetupSummary" class="flex items-center gap-1.5 flex-wrap text-[11px]">
+          <!-- Rendered by JS -->
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btnRoleSetupAllOn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">전체 선택</button>
+          <button id="btnRoleSetupAllOff" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700">전체 해제</button>
+        </div>
+      </div>
+
+      <div id="roleSetupBody" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+
+      <div class="shrink-0 px-4 py-2.5 border-t border-slate-800 bg-[#161824] flex items-center justify-between gap-2">
+        <button id="btnRoleSetupStartNew" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/20 hover:bg-rose-600/35 text-rose-200 border border-rose-500/40 transition">
+          기록 초기화 후 게임 시작
+        </button>
+        <button id="btnRoleSetupApply" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+          적용하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ? Reference Guide Modal (게임별 직업 & 특징 한눈에 보기) -->
+  <div id="guideModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-2 sm:p-4">
+    <div class="w-full max-w-5xl h-[92dvh] rounded-2xl bg-[#12141e] border border-amber-500/30 shadow-2xl flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="shrink-0 px-4 py-3 border-b border-slate-800 bg-[#171926] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 flex items-center justify-center font-bold text-sm shrink-0">?</div>
+          <div class="min-w-0">
+            <h2 class="font-serif-kr text-sm sm:text-base font-bold text-amber-200 truncate">시계탑에 흐른 피 — 시트별 직업 &amp; 특징 도감</h2>
+            <p class="text-[11px] text-slate-400 truncate">각 게임 시트의 핵심 기믹과 모든 직업의 능력을 한눈에 확인하세요.</p>
+          </div>
+        </div>
+        <button id="btnCloseGuide" type="button" aria-label="도감 닫기" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Modal Controls: Edition Tabs + Team Filter + Search -->
+      <div class="shrink-0 px-4 py-2.5 border-b border-slate-800/80 bg-[#141621] flex flex-wrap items-center justify-between gap-2">
+        <div id="guideEditionTabs" class="flex items-center gap-1.5 flex-wrap">
+          <!-- Rendered by JS -->
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div id="guideTeamFilters" class="flex items-center gap-1">
+            <!-- Rendered by JS -->
+          </div>
+          <input id="guideSearch" type="text" placeholder="직업/능력 검색..."
+            class="bg-[#0b0c12] border border-slate-700 focus:border-amber-400/60 rounded-lg px-2.5 py-1 text-xs text-slate-200 placeholder-slate-500 outline-none w-36 sm:w-44" />
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div id="guideBody" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GROUNDED GAME DATA (Official 3 Editions + Setup Counts 5~15)
+    // =========================================================================
+    const SETUP_COUNTS = {
+      5:  { townsfolk: 3, outsider: 0, minion: 1, demon: 1 },
+      6:  { townsfolk: 3, outsider: 1, minion: 1, demon: 1 },
+      7:  { townsfolk: 5, outsider: 0, minion: 1, demon: 1 },
+      8:  { townsfolk: 5, outsider: 1, minion: 1, demon: 1 },
+      9:  { townsfolk: 5, outsider: 2, minion: 1, demon: 1 },
+      10: { townsfolk: 7, outsider: 0, minion: 2, demon: 1 },
+      11: { townsfolk: 7, outsider: 1, minion: 2, demon: 1 },
+      12: { townsfolk: 7, outsider: 2, minion: 2, demon: 1 },
+      13: { townsfolk: 9, outsider: 0, minion: 3, demon: 1 },
+      14: { townsfolk: 9, outsider: 1, minion: 3, demon: 1 },
+      15: { townsfolk: 9, outsider: 2, minion: 3, demon: 1 }
+    };
+
+    const TEAM_META = {
+      townsfolk: {
+        label: '마을 주민',
+        short: '마을',
+        alignment: '선한 팀',
+        colorClass: 'text-sky-300',
+        bgClass: 'bg-sky-500/15',
+        borderClass: 'border-sky-400/50',
+        ringClass: 'ring-sky-400/40',
+        badgeClass: 'bg-sky-500/20 text-sky-300 border border-sky-400/40'
+      },
+      outsider: {
+        label: '이방인',
+        short: '이방',
+        alignment: '선한 팀 (페널티)',
+        colorClass: 'text-teal-300',
+        bgClass: 'bg-teal-500/15',
+        borderClass: 'border-teal-400/50',
+        ringClass: 'ring-teal-400/40',
+        badgeClass: 'bg-teal-500/20 text-teal-300 border border-teal-400/40'
+      },
+      minion: {
+        label: '하수인',
+        short: '하수인',
+        alignment: '악한 팀',
+        colorClass: 'text-orange-300',
+        bgClass: 'bg-orange-500/15',
+        borderClass: 'border-orange-400/50',
+        ringClass: 'ring-orange-400/40',
+        badgeClass: 'bg-orange-500/20 text-orange-300 border border-orange-400/40'
+      },
+      demon: {
+        label: '악마',
+        short: '악마',
+        alignment: '악한 팀',
+        colorClass: 'text-rose-400',
+        bgClass: 'bg-rose-500/15',
+        borderClass: 'border-rose-500/60',
+        ringClass: 'ring-rose-500/50',
+        badgeClass: 'bg-rose-500/25 text-rose-300 border border-rose-500/50'
+      }
+    };
+
+    const EDITIONS = {
+      tb: {
+        id: 'tb',
+        name: '소란 발생',
+        shortName: '소란 발생',
+        en: 'Trouble Brewing',
+        difficulty: '입문 추천',
+        summary: '가장 직관적인 정보직과 보호·처형 능력이 어우러진 기본 시트입니다. 주정뱅이(본인이 마을 주민인 줄 앎)와 독살범의 거짓 정보, 은둔자/스파이의 진영 오판, 남작의 이방인 +2 변수를 추리하는 것이 핵심입니다.',
+        highlights: [
+          '첫날 정보직(세탁부·사서·조사관·요리사)으로 초반 판을 짭니다.',
+          '남작이 있으면 이방인이 2명 추가되므로 이방인 수 집계가 중요합니다.',
+          '임프는 자살해 하수인에게 악마를 넘길 수 있고, 진홍의 여인은 5인 이상 생존 시 악마 사망을 승계합니다.'
+        ],
+        roles: [
+          { id: 'washerwoman', name: '세탁부', en: 'Washerwoman', team: 'townsfolk', icon: '🧺', ability: '첫날 밤, 2명의 플레이어 중 1명이 특정 마을 주민임을 압니다.' },
+          { id: 'librarian', name: '사서', en: 'Librarian', team: 'townsfolk', icon: '📚', ability: '첫날 밤, 2명의 플레이어 중 1명이 특정 이방인임을 압니다. (또는 없음을 압니다.)' },
+          { id: 'investigator', name: '조사관', en: 'Investigator', team: 'townsfolk', icon: '🔍', ability: '첫날 밤, 2명의 플레이어 중 1명이 특정 하수인임을 압니다. (또는 없음을 압니다.)' },
+          { id: 'chef', name: '요리사', en: 'Chef', team: 'townsfolk', icon: '🍳', ability: '첫날 밤, 서로 이웃해 앉은 악한 플레이어 쌍의 수를 압니다.' },
+          { id: 'empath', name: '초민감자', en: 'Empath', team: 'townsfolk', icon: '💓', ability: '매일 밤, 살아있는 양옆 이웃 중 악한 플레이어의 수를 압니다.' },
+          { id: 'fortuneteller', name: '점쟁이', en: 'Fortune Teller', team: 'townsfolk', icon: '🔮', ability: '매일 밤 2명을 선택해 그중 악마가 있는지 압니다. 단, 악마로 보이는 선한 플레이어(미끼) 1명이 있습니다.' },
+          { id: 'undertaker', name: '장의사', en: 'Undertaker', team: 'townsfolk', icon: '⚰️', ability: '매일 밤*, 오늘 낮에 처형으로 사망한 플레이어의 직업을 압니다.' },
+          { id: 'monk', name: '수도사', en: 'Monk', team: 'townsfolk', icon: '⛪', ability: '매일 밤*, 자신을 제외한 1명을 선택해 오늘 밤 악마의 공격으로부터 보호합니다.' },
+          { id: 'ravenkeeper', name: '까마귀 사육사', en: 'Ravenkeeper', team: 'townsfolk', icon: '🐦‍⬛', ability: '밤에 사망하면 깨어나 1명을 선택하고 그 플레이어의 직업을 압니다.' },
+          { id: 'virgin', name: '성결자', en: 'Virgin', team: 'townsfolk', icon: '🕊️', ability: '게임 중 처음으로 지명당했을 때, 지명자가 마을 주민이면 지명자가 즉시 처형됩니다.' },
+          { id: 'slayer', name: '처단자', en: 'Slayer', team: 'townsfolk', icon: '🏹', ability: '게임당 1번, 낮에 공개적으로 1명을 지목해 그 사람이 악마라면 즉시 사망시킵니다.' },
+          { id: 'soldier', name: '군인', en: 'Soldier', team: 'townsfolk', icon: '🛡️', ability: '악마의 공격으로부터 면역입니다.' },
+          { id: 'mayor', name: '시장', en: 'Mayor', team: 'townsfolk', icon: '🏛️', ability: '3명만 살아있고 처형이 없으면 선한 팀이 승리합니다. 밤에 공격받으면 다른 사람이 대신 죽을 수 있습니다.' },
+          { id: 'butler', name: '집사', en: 'Butler', team: 'outsider', icon: '🎩', ability: '매일 밤 1명(주인)을 선택합니다. 다음 낮 투표 시 주인이 투표했을 때만 투표할 수 있습니다.' },
+          { id: 'drunk', name: '주정뱅이', en: 'Drunk', team: 'outsider', icon: '🍺', ability: '본인이 주정뱅이인지 모르고 마을 주민이라 믿지만, 실제로는 능력이 작동하지 않거나 거짓 정보를 받습니다.' },
+          { id: 'recluse', name: '은둔자', en: 'Recluse', team: 'outsider', icon: '🏚️', ability: '죽어서도 악한 하수인이나 악마로 판정(취급)될 수 있습니다.' },
+          { id: 'saint', name: '성자', en: 'Saint', team: 'outsider', icon: '😇', ability: '낮에 처형으로 사망하면 선한 팀이 즉시 패배합니다.' },
+          { id: 'poisoner', name: '독살범', en: 'Poisoner', team: 'minion', icon: '🧪', ability: '매일 밤 1명을 선택해 그날 밤부터 다음 낮까지 중독시킵니다(능력 무효화/거짓 정보).' },
+          { id: 'spy', name: '스파이', en: 'Spy', team: 'minion', icon: '🕵️', ability: '매일 밤 그리모어(전체 직업/상태판)를 확인합니다. 죽어서도 선한 마을 주민/이방인으로 판정될 수 있습니다.' },
+          { id: 'scarletwoman', name: '진홍의 여인', en: 'Scarlet Woman', team: 'minion', icon: '💃', ability: '5명 이상 살아있을 때 악마가 사망하면, 당신이 새로운 악마가 됩니다.' },
+          { id: 'baron', name: '남작', en: 'Baron', team: 'minion', icon: '🧐', ability: '게임 시작 시 마을 주민 2명이 빠지고 이방인 2명이 추가됩니다. [+2 이방인]' },
+          { id: 'imp', name: '임프', en: 'Imp', team: 'demon', icon: '😈', ability: '매일 밤* 1명을 죽입니다. 스스로를 죽이면 살아있는 하수인 1명이 새로운 임프가 됩니다.' }
+        ]
+      },
+      bmr: {
+        id: 'bmr',
+        name: '악한 달이 떠오르다',
+        shortName: '악한 달',
+        en: 'Bad Moon Rising',
+        difficulty: '중급 · 사망 추리',
+        summary: '직접적인 직업 정보 대신 "밤에 몇 명이 왜 죽었는가(또는 왜 아무도 죽지 않았는가)"를 통해 악마와 하수인을 추리하는 시트입니다. 다중 사망, 부활, 처형 면역, 만취 요소가 핵심입니다.',
+        highlights: [
+          '악마 4종(좀부울·푸카·샤발롯·포)이 각기 다른 사망 패턴(0명, 2명, 3명, 시한폭탄 중독)을 만듭니다.',
+          '선원·여관주인·찻집 여인·광대·악마의 대변인 등 죽지 않는 능력이 많아 사망 미발생 원인을 따져야 합니다.',
+          '도박꾼·험담꾼·대부·암살자·문차일드가 추가 사망을 유발할 수 있습니다.'
+        ],
+        roles: [
+          { id: 'grandmother', name: '할머니', en: 'Grandmother', team: 'townsfolk', icon: '👵', ability: '선한 손자 1명의 정체와 직업을 알고 시작합니다. 악마가 손자를 죽이면 할머니도 함께 사망합니다.' },
+          { id: 'sailor', name: '선원', en: 'Sailor', team: 'townsfolk', icon: '⚓', ability: '매일 밤 생존자 1명을 선택해 둘 중 하나가 다음 낮까지 만취합니다. 건강한 선원은 죽지 않습니다.' },
+          { id: 'chambermaid', name: '하녀', en: 'Chambermaid', team: 'townsfolk', icon: '🧹', ability: '매일 밤 자신 제외 생존자 2명을 선택해 그중 몇 명이 밤에 능력 때문에 깨어났는지 압니다.' },
+          { id: 'exorcist', name: '퇴마사', en: 'Exorcist', team: 'townsfolk', icon: '✝️', ability: '매일 밤* 어제와 다른 1명을 선택합니다. 악마를 고르면 악마는 당신을 알게 되고 오늘 밤 깨어나지 못합니다.' },
+          { id: 'innkeeper', name: '여관주인', en: 'Innkeeper', team: 'townsfolk', icon: '🍺', ability: '매일 밤* 2명을 선택해 오늘 밤 죽지 않게 보호하지만, 그중 1명은 다음 낮까지 만취합니다.' },
+          { id: 'gambler', name: '도박꾼', en: 'Gambler', team: 'townsfolk', icon: '🎲', ability: '매일 밤* 1명을 고르고 직업을 추측합니다. 추측이 틀리면 당신이 사망합니다.' },
+          { id: 'gossip', name: '험담꾼', en: 'Gossip', team: 'townsfolk', icon: '🗣️', ability: '매일 낮 공개 성명을 1개 발표할 수 있습니다. 그 말이 사실이면 그날 밤 임의의 플레이어 1명이 사망합니다.' },
+          { id: 'courtier', name: '대신', en: 'Courtier', team: 'townsfolk', icon: '📜', ability: '게임당 1번 밤에 직업 1개를 선택하면, 그 직업인 플레이어는 3번의 밤과 낮 동안 만취합니다.' },
+          { id: 'professor', name: '교수', en: 'Professor', team: 'townsfolk', icon: '🎓', ability: '게임당 1번 밤*에 사망한 플레이어 1명을 선택해 마을 주민이면 부활시킵니다.' },
+          { id: 'minstrel', name: '음유시인', en: 'Minstrel', team: 'townsfolk', icon: '🎻', ability: '하수인이 처형으로 사망하면, 여행자를 제외한 다른 모든 플레이어가 다음 낮 끝까지 만취합니다.' },
+          { id: 'tealady', name: '찻집 여인', en: 'Tea Lady', team: 'townsfolk', icon: '🍵', ability: '살아있는 양옆 이웃이 모두 선한 팀이라면, 그 두 이웃은 죽지 않습니다.' },
+          { id: 'pacifist', name: '평화주의자', en: 'Pacifist', team: 'townsfolk', icon: '☮️', ability: '처형된 선한 플레이어가 사망하지 않을 수도 있습니다.' },
+          { id: 'fool', name: '광대', en: 'Fool', team: 'townsfolk', icon: '🃏', ability: '처음으로 사망하려 할 때, 1번에 한해 사망하지 않습니다.' },
+          { id: 'goon', name: '깡패', en: 'Goon', team: 'outsider', icon: '🥊', ability: '매일 밤 자신을 능력으로 처음 선택한 플레이어는 만취하며, 당신은 그 사람의 진영으로 바뀝니다.' },
+          { id: 'lunatic', name: '미치광이', en: 'Lunatic', team: 'outsider', icon: '🤪', ability: '본인이 악마라고 믿지만 실제로는 아닙니다. 진짜 악마는 당신이 누구이고 누구를 공격했는지 압니다.' },
+          { id: 'tinker', name: '땜장이', en: 'Tinker', team: 'outsider', icon: '🔧', ability: '언제든지(낮이나 밤에) 스토리텔러의 판단으로 갑자기 사망할 수 있습니다.' },
+          { id: 'moonchild', name: '문차일드', en: 'Moonchild', team: 'outsider', icon: '🌙', ability: '사망을 알게 되면 공개적으로 생존자 1명을 선택합니다. 그 사람이 선하면 그날 밤 사망합니다.' },
+          { id: 'godfather', name: '대부', en: 'Godfather', team: 'minion', icon: '🌹', ability: '게임 중인 이방인을 알고 시작합니다. 낮에 이방인이 죽으면 그날 밤 1명을 추가로 죽입니다. [-1/+1 이방인]' },
+          { id: 'devilsadvocate', name: '악마의 대변인', en: 'Devil\'s Advocate', team: 'minion', icon: '⚖️', ability: '매일 밤 어제와 다른 생존자 1명을 선택합니다. 그 사람은 다음 낮에 처형되어도 죽지 않습니다.' },
+          { id: 'assassin', name: '암살자', en: 'Assassin', team: 'minion', icon: '🗡️', ability: '게임당 1번 밤*에 1명을 선택합니다. 그 플레이어는 모든 보호/면역 능력을 무시하고 즉시 사망합니다.' },
+          { id: 'mastermind', name: '배후인물', en: 'Mastermind', team: 'minion', icon: '🧠', ability: '악마가 처형으로 사망해도 게임이 하루 더 진행됩니다. 그날 처형되는 플레이어의 팀이 패배합니다.' },
+          { id: 'zombuul', name: '좀부울', en: 'Zombuul', team: 'demon', icon: '🧟', ability: '매일 밤* 오늘 아무도 안 죽었으면 1명을 죽입니다. 처음 죽을 땐 죽지 않고 죽은 것처럼 보입니다.' },
+          { id: 'pukka', name: '푸카', en: 'Pukka', team: 'demon', icon: '🐍', ability: '매일 밤 1명을 선택해 중독시킵니다. 이전에 중독시켰던 플레이어는 다음 밤에 사망하고 중독이 풀립니다.' },
+          { id: 'shabaloth', name: '샤발롯', en: 'Shabaloth', team: 'demon', icon: '👾', ability: '매일 밤* 2명을 죽입니다. 전날 밤에 자신이 죽인 플레이어 중 1명이 부활할 수도 있습니다.' },
+          { id: 'po', name: '포', en: 'Po', team: 'demon', icon: '👻', ability: '매일 밤* 1명을 죽일 수 있습니다. 직전 밤에 아무도 공격하지 않았다면, 이번 밤에는 3명을 죽입니다.' }
+        ]
+      },
+      snv: {
+        id: 'snv',
+        name: '종파와 제비꽃',
+        shortName: '종파·제비꽃',
+        en: 'Sects & Violets',
+        difficulty: '고급 · 광기/변이',
+        summary: '강력한 정보직이 많지만 "광기(특정 직업인 척해야 함)", 직업/진영 변경(마귀할멈·이발사·뱀 조련사·팡구), 그리고 모든 마을 주민의 정보를 거짓으로 만드는 볼톡스 때문에 고도의 논리 싸움이 펼쳐집니다.',
+        highlights: [
+          '볼톡스가 살아있으면 마을 주민의 정보가 모두 거짓이 되며, 하루라도 처형하지 않으면 악팀이 즉시 승리합니다.',
+          '세레노부스/돌연변이의 "광기" 때문에 일부러 다른 직업인 척 거짓말하는 선한 플레이어가 생깁니다.',
+          '마귀할멈·팡구·뱀 조련사·이발사로 인해 게임 도중 플레이어의 직업이나 악마가 바뀔 수 있습니다.'
+        ],
+        roles: [
+          { id: 'clockmaker', name: '시계공', en: 'Clockmaker', team: 'townsfolk', icon: '🕰️', ability: '첫날 밤, 악마로부터 가장 가까운 하수인이 몇 칸 떨어져 있는지 압니다.' },
+          { id: 'dreamer', name: '몽상가', en: 'Dreamer', team: 'townsfolk', icon: '💭', ability: '매일 밤 1명(자신 제외)을 선택해 선한 직업 1개와 악한 직업 1개를 알게 되며, 그중 하나가 실제 직업입니다.' },
+          { id: 'snakecharmer', name: '뱀 조련사', en: 'Snake Charmer', team: 'townsfolk', icon: '🐍', ability: '매일 밤 생존자 1명을 선택합니다. 악마를 고르면 서로 직업과 진영을 바꾸고 기존 악마는 중독됩니다.' },
+          { id: 'mathematician', name: '수학자', en: 'Mathematician', team: 'townsfolk', icon: '📐', ability: '매일 밤, 오늘 낮부터 다른 캐릭터의 능력 때문에 오작동한 능력의 개수를 압니다.' },
+          { id: 'flowergirl', name: '꽃 파는 소녀', en: 'Flowergirl', team: 'townsfolk', icon: '💐', ability: '매일 밤*, 오늘 낮 투표에서 악마가 투표에 참여했는지 여부를 압니다.' },
+          { id: 'towncrier', name: '포고자', en: 'Town Crier', team: 'townsfolk', icon: '📢', ability: '매일 밤*, 오늘 낮에 하수인이 누군가를 지명했는지 여부를 압니다.' },
+          { id: 'oracle', name: '오라클', en: 'Oracle', team: 'townsfolk', icon: '👁️', ability: '매일 밤*, 현재 사망한 플레이어들 중 몇 명이 악한 팀인지 압니다.' },
+          { id: 'savant', name: '자폐아(학자)', en: 'Savant', team: 'townsfolk', icon: '🧩', ability: '매일 낮, 스토리텔러를 개인적으로 찾아가 1가지 참인 정보와 1가지 거짓인 정보를 듣습니다.' },
+          { id: 'seamstress', name: '재봉사', en: 'Seamstress', team: 'townsfolk', icon: '🪡', ability: '게임당 1번 밤에 자신 제외 2명을 선택해 그 둘이 같은 진영인지 압니다.' },
+          { id: 'philosopher', name: '철학자', en: 'Philosopher', team: 'townsfolk', icon: '🏺', ability: '게임당 1번 밤에 선한 직업 1개를 선택해 그 능력을 얻습니다. 이미 게임 중이면 원래 주인은 만취합니다.' },
+          { id: 'artist', name: '예술가', en: 'Artist', team: 'townsfolk', icon: '🎨', ability: '게임당 1번 낮에 스토리텔러에게 예/아니오로 답할 수 있는 질문을 1개 합니다.' },
+          { id: 'juggler', name: '저글러', en: 'Juggler', team: 'townsfolk', icon: '🤹', ability: '첫날 낮 공개적으로 최대 5명의 직업을 추측하면, 그날 밤 몇 개가 맞았는지 압니다.' },
+          { id: 'sage', name: '현자', en: 'Sage', team: 'townsfolk', icon: '🧙', ability: '악마에게 살해당하면, 2명 중 1명이 악마라는 사실을 알게 됩니다.' },
+          { id: 'mutant', name: '돌연변이', en: 'Mutant', team: 'outsider', icon: '🧬', ability: '본인이 이방인이라는 "광기" 상태가 되면(이방인임을 티 내면) 처형될 수 있습니다.' },
+          { id: 'sweetheart', name: '연인', en: 'Sweetheart', team: 'outsider', icon: '💔', ability: '사망하면 임의의 플레이어 1명이 게임 끝까지 만취합니다.' },
+          { id: 'barber', name: '이발사', en: 'Barber', team: 'outsider', icon: '💈', ability: '당신이 사망하면 그날 밤 악마가 2명을 선택해 서로의 직업을 맞바꿉니다.' },
+          { id: 'klutz', name: '모지리', en: 'Klutz', team: 'outsider', icon: '🤦', ability: '사망을 알게 되면 공개적으로 생존자 1명을 선택합니다. 그 사람이 악한 팀이면 선한 팀이 패배합니다.' },
+          { id: 'eviltwin', name: '못된 쌍둥이', en: 'Evil Twin', team: 'minion', icon: '👯', ability: '선한 플레이어 1명과 서로를 알고 시작합니다. 선한 쌍둥이가 처형되면 악팀 승리, 둘 다 살면 선팀 승리 불가.' },
+          { id: 'witch', name: '마녀', en: 'Witch', team: 'minion', icon: '🧙‍♀️', ability: '매일 밤 1명을 저주합니다. 다음 낮에 그 사람이 지명하면 즉시 사망합니다(3명 이하 생존 시 무효).' },
+          { id: 'cerenovus', name: '세레노부스', en: 'Cerenovus', team: 'minion', icon: '🎭', ability: '매일 밤 1명과 선한 직업 1개를 고릅니다. 대상은 다음 날 그 직업인 척 "광기"를 보이지 않으면 처형될 수 있습니다.' },
+          { id: 'pithag', name: '마귀할멈', en: 'Pit-Hag', team: 'minion', icon: '🪄', ability: '매일 밤* 1명과 직업 1개를 선택합니다. 게임에 없는 직업이면 대상의 직업을 바꿉니다.' },
+          { id: 'fanggu', name: '팡구', en: 'Fang Gu', team: 'demon', icon: '🧛', ability: '매일 밤* 1명을 죽입니다. 첫 번째로 이방인을 공격하면 이방인이 악한 팡구가 되고 기존 팡구가 죽습니다. [+1 이방인]' },
+          { id: 'vigormortis', name: '비고모르티스', en: 'Vigormortis', team: 'demon', icon: '🦇', ability: '매일 밤* 1명을 죽입니다. 자신이 죽인 하수인은 능력을 유지하며 그 옆 마을 주민 1명을 중독시킵니다. [-1 이방인]' },
+          { id: 'nodashii', name: '노다시이', en: 'No Dashii', team: 'demon', icon: '🐙', ability: '매일 밤* 1명을 죽입니다. 당신과 양옆에 가장 가까운 마을 주민 2명은 항상 중독됩니다.' },
+          { id: 'vortox', name: '볼톡스', en: 'Vortox', team: 'demon', icon: '🌀', ability: '매일 밤* 1명을 죽입니다. 마을 주민의 정보는 모두 거짓이며, 매일 처형이 없으면 악팀이 승리합니다.' }
+        ]
+      }
+    };
+
+    const MARKERS = [
+      { id: 'drunk', label: '중독/만취', short: '독', activeClass: 'bg-purple-500/25 text-purple-200 border-purple-400/60' },
+      { id: 'mad', label: '광기', short: '광', activeClass: 'bg-fuchsia-500/25 text-fuchsia-200 border-fuchsia-400/60' },
+      { id: 'safe', label: '보호/면역', short: '보', activeClass: 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60' },
+      { id: 'suspect', label: '악마 후보', short: '악?', activeClass: 'bg-rose-500/25 text-rose-200 border-rose-400/60' }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & STORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'botc_grimoire_note_v1';
+
+    function createEmptySeat(index) {
+      return {
+        id: index,
+        name: index === 0 ? '나' : '',
+        roleId: null,
+        confidence: 'guess',
+        alive: true,
+        ghostVoteUsed: false,
+        markers: [],
+        note: ''
+      };
+    }
+
+    function cloneSeats(seats) {
+      return seats.map(s => ({
+        ...s,
+        markers: Array.isArray(s.markers) ? [...s.markers] : []
+      }));
+    }
+
+    function createDefaultState() {
+      const initialSeats = Array.from({ length: 15 }, (_, i) => createEmptySeat(i));
+      return {
+        edition: 'tb',
+        playerCount: 10,
+        selectedSeat: 0,
+        day: 1,
+        phase: 'day',
+        timelineIdx: 0,
+        timeline: [{ day: 1, phase: 'day', seats: cloneSeats(initialSeats) }],
+        pickerTeamFilter: 'all',
+        pickerSearch: '',
+        disabledRolesByEdition: { tb: [], bmr: [], snv: [] },
+        guideEdition: 'tb',
+        guideTeamFilter: 'all',
+        guideSearch: '',
+        seats: initialSeats
+      };
+    }
+
+    let state = createDefaultState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state = { ...createDefaultState(), ...parsed };
+          if (!Array.isArray(state.seats) || state.seats.length < 15) {
+            state.seats = Array.from({ length: 15 }, (_, i) => (state.seats && state.seats[i]) ? state.seats[i] : createEmptySeat(i));
+          }
+          if (state.selectedSeat >= state.playerCount) {
+            state.selectedSeat = 0;
+          }
+          if (!Array.isArray(state.timeline) || state.timeline.length === 0) {
+            state.timeline = [{ day: state.day || 1, phase: state.phase || 'day', seats: cloneSeats(state.seats) }];
+            state.timelineIdx = 0;
+          }
+          if (typeof state.timelineIdx !== 'number' || state.timelineIdx < 0 || state.timelineIdx >= state.timeline.length) {
+            state.timelineIdx = state.timeline.length - 1;
+          }
+          if (!state.disabledRolesByEdition || typeof state.disabledRolesByEdition !== 'object') {
+            state.disabledRolesByEdition = { tb: [], bmr: [], snv: [] };
+          }
+        }
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function saveState() {
+      try {
+        if (Array.isArray(state.timeline) && state.timeline[state.timelineIdx]) {
+          state.timeline[state.timelineIdx].seats = cloneSeats(state.seats);
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function getRoleById(editionId, roleId) {
+      if (!roleId) return null;
+      const ed = EDITIONS[editionId];
+      if (!ed) return null;
+      return ed.roles.find(r => r.id === roleId) || null;
+    }
+
+    // =========================================================================
+    // 3. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderAll() {
+      renderHeader();
+      renderSeatingArena();
+      renderInspector();
+      renderRolePicker();
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
+
+    function renderHeader() {
+      const editionTabs = document.getElementById('editionTabs');
+      editionTabs.innerHTML = Object.values(EDITIONS).map(ed => {
+        const active = ed.id === state.edition;
+        return `<button type="button" data-edition="${ed.id}"
+          class="px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold whitespace-nowrap transition ${
+            active
+              ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50 shadow-sm'
+              : 'text-slate-400 hover:text-slate-200 border border-transparent'
+          }">${ed.shortName}</button>`;
+      }).join('');
+
+      editionTabs.querySelectorAll('button[data-edition]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const newEd = btn.getAttribute('data-edition');
+          if (state.edition !== newEd) {
+            state.edition = newEd;
+            state.guideEdition = newEd;
+            state.seats.forEach(s => {
+              if (s.roleId && !getRoleById(newEd, s.roleId)) {
+                s.roleId = null;
+              }
+            });
+            state.timeline.forEach(snap => {
+              snap.seats.forEach(s => {
+                if (s.roleId && !getRoleById(newEd, s.roleId)) {
+                  s.roleId = null;
+                }
+              });
+            });
+            saveState();
+            renderAll();
+          }
+        });
+      });
+
+      const edRoles = EDITIONS[state.edition].roles;
+      const disabledList = state.disabledRolesByEdition[state.edition] || [];
+      const activeRoleCount = edRoles.length - disabledList.filter(id => edRoles.some(r => r.id === id)).length;
+      const roleSetupBtnLabel = document.getElementById('roleSetupBtnLabel');
+      if (roleSetupBtnLabel) {
+        roleSetupBtnLabel.textContent = activeRoleCount < edRoles.length
+          ? `직업 ${activeRoleCount}/${edRoles.length}`
+          : '사용 직업';
+      }
+
+      document.getElementById('playerCountLabel').textContent = `${state.playerCount}인`;
+      document.getElementById('phaseIcon').textContent = state.phase === 'day' ? '☀️' : '🌙';
+      document.getElementById('phaseLabel').textContent = `${state.day}일차 ${state.phase === 'day' ? '낮' : '밤'}`;
+
+      const isPast = state.timelineIdx < state.timeline.length - 1;
+      const btnPrev = document.getElementById('btnPhasePrev');
+      const stepper = document.getElementById('phaseStepper');
+      const historyBanner = document.getElementById('historyBanner');
+      btnPrev.disabled = state.timelineIdx <= 0;
+      if (isPast) {
+        stepper.className = 'flex items-center bg-indigo-950/60 border border-indigo-400/60 rounded-lg px-0.5 py-0.5';
+        historyBanner.classList.remove('hidden');
+        historyBanner.classList.add('inline-flex');
+      } else {
+        stepper.className = 'flex items-center bg-[#0b0c12] border border-slate-700/80 rounded-lg px-0.5 py-0.5';
+        historyBanner.classList.add('hidden');
+        historyBanner.classList.remove('inline-flex');
+      }
+    }
+
+    function renderSeatingArena() {
+      const arena = document.getElementById('seatingArena');
+      const clockRing = document.getElementById('clockRing');
+      const seatsLayer = document.getElementById('seatsLayer');
+      const ed = EDITIONS[state.edition];
+      const counts = SETUP_COUNTS[state.playerCount];
+
+      const activeSeats = state.seats.slice(0, state.playerCount);
+      const aliveCount = activeSeats.filter(s => s.alive).length;
+      document.getElementById('aliveCounter').textContent = `생존 ${aliveCount} / ${state.playerCount}`;
+
+      document.getElementById('setupCountsBar').innerHTML = `
+        <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/30">마을 ${counts.townsfolk}</span>
+        <span class="px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 border border-teal-400/30">이방 ${counts.outsider}</span>
+        <span class="px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-400/30">하수인 ${counts.minion}</span>
+        <span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/40">악마 ${counts.demon}</span>
+      `;
+
+      document.getElementById('hubEditionName').textContent = ed.name;
+      document.getElementById('hubEditionSub').textContent = ed.en;
+
+      const assigned = { townsfolk: 0, outsider: 0, minion: 0, demon: 0 };
+      activeSeats.forEach(s => {
+        const r = getRoleById(state.edition, s.roleId);
+        if (r && assigned[r.team] !== undefined) assigned[r.team]++;
+      });
+
+      document.getElementById('hubAssignedSummary').innerHTML = `
+        <span class="text-sky-300">마을 ${assigned.townsfolk}/${counts.townsfolk}</span>
+        <span class="text-teal-300">이방 ${assigned.outsider}/${counts.outsider}</span>
+        <span class="text-orange-300">하수인 ${assigned.minion}/${counts.minion}</span>
+        <span class="text-rose-400">악마 ${assigned.demon}/${counts.demon}</span>
+      `;
+
+      const rect = arena.getBoundingClientRect();
+      const w = rect.width || 480;
+      const h = rect.height || 420;
+      const cx = w / 2;
+      const cy = h / 2;
+
+      const padX = state.playerCount >= 12 ? 48 : 54;
+      const padY = state.playerCount >= 12 ? 52 : 56;
+      const rx = Math.max(95, (w / 2) - padX);
+      const ry = Math.max(95, (h / 2) - padY);
+
+      clockRing.style.width = `${rx * 2}px`;
+      clockRing.style.height = `${ry * 2}px`;
+      clockRing.style.left = `${cx - rx}px`;
+      clockRing.style.top = `${cy - ry}px`;
+
+      const isDense = state.playerCount >= 12;
+      const nodeWidthClass = isDense ? 'w-[66px] sm:w-[76px]' : 'w-[74px] sm:w-[86px]';
+
+      seatsLayer.innerHTML = activeSeats.map((seat, idx) => {
+        const angle = (Math.PI / 2) + (idx / state.playerCount) * Math.PI * 2;
+        const x = cx + rx * Math.cos(angle);
+        const y = cy + ry * Math.sin(angle);
+
+        const role = getRoleById(state.edition, seat.roleId);
+        const isSelected = idx === state.selectedSeat;
+        const isMe = idx === 0;
+        const teamMeta = role ? TEAM_META[role.team] : null;
+
+        let borderStyle = 'border-slate-700/80 bg-[#171926]/95';
+        if (teamMeta) {
+          borderStyle = `${teamMeta.borderClass} ${teamMeta.bgClass} backdrop-blur-sm`;
+        }
+        if (seat.confidence === 'guess' && role) {
+          borderStyle += ' border-dashed';
+        }
+
+        const selectedRing = isSelected
+          ? 'ring-2 ring-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.35)] scale-105 z-20'
+          : 'hover:border-amber-400/60 z-10';
+
+        const deadOpacity = seat.alive ? '' : 'opacity-60 grayscale-[35%]';
+        const displayName = seat.name.trim() ? seat.name.trim() : (isMe ? '나' : `${idx + 1}번`);
+
+        const markerBadges = (seat.markers || []).map(mId => {
+          const m = MARKERS.find(x => x.id === mId);
+          return m ? `<span class="px-1 rounded text-[9px] font-bold border ${m.activeClass}">${m.short}</span>` : '';
+        }).join('');
+
+        const confBadge = role
+          ? (seat.confidence === 'confirmed'
+              ? `<span title="확정" class="absolute bottom-1 left-1 w-3.5 h-3.5 rounded-full bg-emerald-400 text-slate-950 flex items-center justify-center text-[9px] font-black leading-none shadow-sm">✓</span>`
+              : `<span title="추정" class="absolute bottom-1 left-1 w-3.5 h-3.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/60 flex items-center justify-center text-[9px] font-black leading-none shadow-sm">?</span>`)
+          : '';
+
+        return `
+          <button type="button" data-seat="${idx}"
+            style="left: ${x.toFixed(1)}px; top: ${y.toFixed(1)}px; transform: translate(-50%, -50%);"
+            class="seat-node absolute ${nodeWidthClass} rounded-xl border ${borderStyle} ${selectedRing} ${deadOpacity} p-1.5 flex flex-col items-center text-center cursor-pointer shadow-lg">
+            
+            <div class="w-full flex items-center justify-between gap-0.5 text-[9px] leading-none mb-0.5">
+              <span class="px-1 py-0.5 rounded font-bold ${isMe ? 'bg-amber-400 text-slate-950' : 'bg-black/40 text-slate-300'}">
+                ${isMe ? '나' : `${idx + 1}`}
+              </span>
+              ${!seat.alive ? `<span class="text-[10px]" title="${seat.ghostVoteUsed ? '사망 (투표권 사용)' : '사망 (유령 투표권 보유)'}">${seat.ghostVoteUsed ? '💀' : '👻'}</span>` : ''}
+              ${seat.note.trim() ? `<span class="w-1.5 h-1.5 rounded-full bg-amber-300" title="메모 있음"></span>` : ''}
+            </div>
+
+            <div class="text-lg sm:text-xl leading-none my-0.5">
+              ${role ? role.icon : '<span class="text-slate-500 text-base">?</span>'}
+            </div>
+
+            <div class="w-full truncate text-[10px] sm:text-[11px] font-bold leading-tight ${teamMeta ? teamMeta.colorClass : 'text-slate-400'}">
+              ${role ? role.name : '미정'}
+            </div>
+
+            <div class="w-full truncate px-3 text-[9px] text-slate-300/90 leading-tight mt-0.5">
+              ${escapeHtml(displayName)}
+            </div>
+
+            ${markerBadges ? `<div class="flex items-center justify-center gap-0.5 mt-0.5 px-3 flex-wrap">${markerBadges}</div>` : ''}
+            ${confBadge}
+          </button>
+        `;
+      }).join('');
+
+      seatsLayer.querySelectorAll('button[data-seat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedSeat = Number(btn.getAttribute('data-seat'));
+          saveState();
+          renderSeatingArena();
+          renderInspector();
+          renderRolePicker();
+          if (window.lucide) window.lucide.createIcons();
+        });
+      });
+    }
+
+    function renderInspector() {
+      const idx = state.selectedSeat;
+      const seat = state.seats[idx];
+      const role = getRoleById(state.edition, seat.roleId);
+      const isMe = idx === 0;
+
+      document.getElementById('inspSeatBadge').textContent = isMe ? '나 (1번)' : `${idx + 1}번 자리`;
+
+      const nameInput = document.getElementById('inspNameInput');
+      if (document.activeElement !== nameInput) {
+        nameInput.value = seat.name;
+      }
+
+      const noteInput = document.getElementById('inspNoteInput');
+      if (document.activeElement !== noteInput) {
+        noteInput.value = seat.note;
+      }
+
+      const btnAlive = document.getElementById('btnToggleAlive');
+      const btnGhost = document.getElementById('btnToggleGhostVote');
+      if (seat.alive) {
+        btnAlive.className = 'h-8 px-2.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1 bg-emerald-500/15 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/25';
+        btnAlive.innerHTML = '<span>❤️</span><span>생존</span>';
+        btnGhost.classList.add('hidden');
+        btnGhost.classList.remove('flex');
+      } else {
+        btnAlive.className = 'h-8 px-2.5 rounded-lg text-xs font-semibold border transition flex items-center gap-1 bg-slate-700/60 text-slate-300 border-slate-500/50 hover:bg-slate-700';
+        btnAlive.innerHTML = '<span>💀</span><span>사망</span>';
+        btnGhost.classList.remove('hidden');
+        btnGhost.classList.add('flex');
+        if (seat.ghostVoteUsed) {
+          btnGhost.className = 'h-8 px-2 rounded-lg text-[11px] font-medium border transition flex items-center gap-1 bg-slate-800 text-slate-500 border-slate-700 line-through';
+          btnGhost.innerHTML = '<span>투표권 사용됨</span>';
+        } else {
+          btnGhost.className = 'h-8 px-2 rounded-lg text-[11px] font-medium border transition flex items-center gap-1 bg-indigo-500/20 text-indigo-200 border-indigo-400/50';
+          btnGhost.innerHTML = '<span>👻 투표권 남음</span>';
+        }
+      }
+
+      const iconEl = document.getElementById('inspRoleIcon');
+      const nameEl = document.getElementById('inspRoleName');
+      const teamBadgeEl = document.getElementById('inspRoleTeamBadge');
+      const abilityEl = document.getElementById('inspRoleAbility');
+      const confBtn = document.getElementById('btnToggleConfidence');
+
+      if (role) {
+        const tm = TEAM_META[role.team];
+        iconEl.textContent = role.icon;
+        iconEl.className = `w-9 h-9 rounded-lg border flex items-center justify-center text-lg shrink-0 ${tm.bgClass} ${tm.borderClass}`;
+        nameEl.textContent = `${role.name} (${role.en})`;
+        nameEl.className = `text-sm font-bold truncate ${tm.colorClass}`;
+        teamBadgeEl.textContent = tm.label;
+        teamBadgeEl.className = `text-[10px] px-1.5 py-0.5 rounded font-semibold shrink-0 ${tm.badgeClass}`;
+        teamBadgeEl.classList.remove('hidden');
+        abilityEl.textContent = role.ability;
+      } else {
+        iconEl.textContent = '❔';
+        iconEl.className = 'w-9 h-9 rounded-lg bg-slate-800/80 border border-slate-700 flex items-center justify-center text-lg shrink-0';
+        nameEl.textContent = '예상 직업 미정';
+        nameEl.className = 'text-sm font-bold text-slate-300 truncate';
+        teamBadgeEl.classList.add('hidden');
+        abilityEl.textContent = '아래 목록에서 예상되는 직업을 선택하세요.';
+      }
+
+      if (seat.confidence === 'confirmed') {
+        confBtn.textContent = '확정 ✓';
+        confBtn.className = 'h-7 px-2 rounded-md text-[11px] font-bold border bg-amber-500/25 text-amber-200 border-amber-400/60 transition';
+      } else {
+        confBtn.textContent = '추정 ?';
+        confBtn.className = 'h-7 px-2 rounded-md text-[11px] font-semibold border bg-slate-800 text-slate-300 border-slate-600 transition';
+      }
+
+      const markerContainer = document.getElementById('markerChips');
+      markerContainer.innerHTML = MARKERS.map(m => {
+        const active = (seat.markers || []).includes(m.id);
+        return `<button type="button" data-marker="${m.id}"
+          class="px-2 py-1 rounded-md text-[11px] font-medium border transition ${
+            active ? m.activeClass : 'bg-[#0b0c12] text-slate-400 border-slate-700/80 hover:border-slate-500'
+          }">${m.label}</button>`;
+      }).join('');
+
+      markerContainer.querySelectorAll('button[data-marker]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mId = btn.getAttribute('data-marker');
+          const list = seat.markers || [];
+          if (list.includes(mId)) {
+            seat.markers = list.filter(x => x !== mId);
+          } else {
+            seat.markers = [...list, mId];
+          }
+          saveState();
+          renderSeatingArena();
+          renderInspector();
+        });
+      });
+    }
+
+    function renderRolePicker() {
+      const filtersEl = document.getElementById('pickerTeamFilters');
+      const filterOptions = [
+        { id: 'all', label: '전체' },
+        { id: 'townsfolk', label: '마을' },
+        { id: 'outsider', label: '이방' },
+        { id: 'minion', label: '하수인' },
+        { id: 'demon', label: '악마' }
+      ];
+
+      filtersEl.innerHTML = filterOptions.map(opt => {
+        const active = state.pickerTeamFilter === opt.id;
+        return `<button type="button" data-team-filter="${opt.id}"
+          class="px-2 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition ${
+            active
+              ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
+              : 'text-slate-400 hover:text-slate-200 border border-transparent'
+          }">${opt.label}</button>`;
+      }).join('');
+
+      filtersEl.querySelectorAll('button[data-team-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.pickerTeamFilter = btn.getAttribute('data-team-filter');
+          renderRolePicker();
+        });
+      });
+
+      const ed = EDITIONS[state.edition];
+      const disabledSet = new Set(state.disabledRolesByEdition[state.edition] || []);
+      const q = state.pickerSearch.trim().toLowerCase();
+      const seat = state.seats[state.selectedSeat];
+
+      const usedMap = {};
+      state.seats.slice(0, state.playerCount).forEach((s, i) => {
+        if (s.roleId) {
+          if (!usedMap[s.roleId]) usedMap[s.roleId] = [];
+          usedMap[s.roleId].push(i === 0 ? '나' : `${i + 1}`);
+        }
+      });
+
+      const teamsOrder = ['townsfolk', 'outsider', 'minion', 'demon'];
+      const gridEl = document.getElementById('rolePickerGrid');
+
+      const sectionsHtml = teamsOrder
+        .filter(t => state.pickerTeamFilter === 'all' || state.pickerTeamFilter === t)
+        .map(team => {
+          const tm = TEAM_META[team];
+          const roles = ed.roles.filter(r =>
+            r.team === team &&
+            !disabledSet.has(r.id) &&
+            (!q || r.name.toLowerCase().includes(q) || r.en.toLowerCase().includes(q) || r.ability.toLowerCase().includes(q))
+          );
+          if (roles.length === 0) return '';
+
+          const chips = roles.map(r => {
+            const isSelected = seat.roleId === r.id;
+            const usedBy = usedMap[r.id] || [];
+            return `
+              <button type="button" data-pick-role="${r.id}"
+                class="role-chip relative flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-left transition ${
+                  isSelected
+                    ? `${tm.bgClass} ${tm.borderClass} ring-2 ring-amber-400/80 shadow-md`
+                    : 'bg-[#181a26] border-slate-700/70 hover:border-slate-500 hover:bg-[#1e2130]'
+                }">
+                <span class="text-base leading-none shrink-0">${r.icon}</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold truncate ${isSelected ? tm.colorClass : 'text-slate-200'}">${r.name}</div>
+                  <div class="text-[9px] text-slate-400 truncate">${r.en}</div>
+                </div>
+                ${usedBy.length > 0 ? `<span class="shrink-0 px-1 py-0.5 rounded bg-black/50 text-[9px] font-bold text-amber-300 border border-amber-500/30">${usedBy.join(',')}</span>` : ''}
+              </button>
+            `;
+          }).join('');
+
+          return `
+            <div>
+              <div class="flex items-center gap-1.5 mb-1.5">
+                <span class="text-[11px] font-bold ${tm.colorClass}">${tm.label}</span>
+                <span class="text-[10px] text-slate-500">(${roles.length})</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 xl:grid-cols-3 gap-1.5">
+                ${chips}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      gridEl.innerHTML = sectionsHtml || '<p class="text-xs text-slate-500 text-center py-8">검색 조건에 맞는 직업이 없습니다.</p>';
+
+      gridEl.querySelectorAll('button[data-pick-role]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rId = btn.getAttribute('data-pick-role');
+          const targetSeat = state.seats[state.selectedSeat];
+          if (!targetSeat) return;
+          targetSeat.roleId = (targetSeat.roleId === rId) ? null : rId;
+          saveState();
+          renderSeatingArena();
+          renderInspector();
+          renderRolePicker();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 3.5 ROLE POOL SETUP MODAL (사용 / 미사용 직업 선택)
+    // =========================================================================
+    function renderRoleSetupModal() {
+      const ed = EDITIONS[state.edition];
+      if (!state.disabledRolesByEdition[state.edition]) {
+        state.disabledRolesByEdition[state.edition] = [];
+      }
+      const disabledSet = new Set(state.disabledRolesByEdition[state.edition]);
+      const teamsOrder = ['townsfolk', 'outsider', 'minion', 'demon'];
+
+      document.getElementById('roleSetupSummary').innerHTML = teamsOrder.map(t => {
+        const tm = TEAM_META[t];
+        const total = ed.roles.filter(r => r.team === t).length;
+        const enabled = ed.roles.filter(r => r.team === t && !disabledSet.has(r.id)).length;
+        return `<span class="px-2 py-0.5 rounded font-semibold ${tm.badgeClass}">${tm.short} ${enabled}/${total}</span>`;
+      }).join('');
+
+      const body = document.getElementById('roleSetupBody');
+      body.innerHTML = teamsOrder.map(team => {
+        const tm = TEAM_META[team];
+        const roles = ed.roles.filter(r => r.team === team);
+        const chips = roles.map(r => {
+          const isEnabled = !disabledSet.has(r.id);
+          return `
+            <button type="button" data-setup-role="${r.id}"
+              class="flex items-center gap-2 px-2.5 py-2 rounded-lg border text-left transition ${
+                isEnabled
+                  ? `${tm.bgClass} ${tm.borderClass} text-slate-100 shadow-sm`
+                  : 'bg-[#0b0c12] border-slate-800 text-slate-500 opacity-55 line-through'
+              }">
+              <span class="text-base leading-none shrink-0">${r.icon}</span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold truncate ${isEnabled ? tm.colorClass : 'text-slate-500'}">${r.name}</div>
+                <div class="text-[10px] text-slate-400 truncate">${r.en}</div>
+              </div>
+              <span class="text-[10px] font-bold shrink-0 ${isEnabled ? 'text-emerald-300' : 'text-slate-600'}">${isEnabled ? '사용' : '제외'}</span>
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div>
+            <div class="flex items-center gap-2 mb-1.5">
+              <span class="text-xs font-bold ${tm.colorClass}">${tm.label}</span>
+              <span class="text-[11px] text-slate-500">클릭하여 사용/제외 전환</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5">
+              ${chips}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      body.querySelectorAll('button[data-setup-role]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rId = btn.getAttribute('data-setup-role');
+          const list = state.disabledRolesByEdition[state.edition] || [];
+          if (list.includes(rId)) {
+            state.disabledRolesByEdition[state.edition] = list.filter(x => x !== rId);
+          } else {
+            state.disabledRolesByEdition[state.edition] = [...list, rId];
+          }
+          saveState();
+          renderRoleSetupModal();
+          renderHeader();
+          renderRolePicker();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 4. ? REFERENCE GUIDE MODAL
+    // =========================================================================
+    function renderGuideModal() {
+      const edTabs = document.getElementById('guideEditionTabs');
+      edTabs.innerHTML = Object.values(EDITIONS).map(ed => {
+        const active = ed.id === state.guideEdition;
+        return `<button type="button" data-guide-ed="${ed.id}"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+            active
+              ? 'bg-amber-500/25 text-amber-200 border border-amber-400/60'
+              : 'bg-[#0b0c12] text-slate-400 hover:text-slate-200 border border-slate-700/70'
+          }">${ed.name} <span class="text-[10px] font-normal opacity-80">(${ed.en})</span></button>`;
+      }).join('');
+
+      edTabs.querySelectorAll('button[data-guide-ed]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.guideEdition = btn.getAttribute('data-guide-ed');
+          renderGuideModal();
+        });
+      });
+
+      const teamFilters = document.getElementById('guideTeamFilters');
+      const fOpts = [
+        { id: 'all', label: '전체' },
+        { id: 'townsfolk', label: '마을' },
+        { id: 'outsider', label: '이방' },
+        { id: 'minion', label: '하수인' },
+        { id: 'demon', label: '악마' }
+      ];
+      teamFilters.innerHTML = fOpts.map(opt => {
+        const active = state.guideTeamFilter === opt.id;
+        return `<button type="button" data-guide-team="${opt.id}"
+          class="px-2 py-1 rounded-md text-[11px] font-semibold transition ${
+            active
+              ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
+              : 'text-slate-400 hover:text-slate-200 border border-transparent'
+          }">${opt.label}</button>`;
+      }).join('');
+
+      teamFilters.querySelectorAll('button[data-guide-team]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.guideTeamFilter = btn.getAttribute('data-guide-team');
+          renderGuideModal();
+        });
+      });
+
+      const ed = EDITIONS[state.guideEdition];
+      const q = state.guideSearch.trim().toLowerCase();
+      const body = document.getElementById('guideBody');
+
+      const summaryHtml = `
+        <div class="rounded-xl bg-gradient-to-br from-[#1b1e2e] to-[#131521] border border-amber-500/25 p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <h3 class="font-serif-kr text-base font-bold text-amber-200">${ed.name} (${ed.en})</h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40">${ed.difficulty}</span>
+            </div>
+            <span class="text-[11px] text-slate-400">총 ${ed.roles.length}개 직업</span>
+          </div>
+          <p class="text-xs text-slate-200 leading-relaxed">${ed.summary}</p>
+          <ul class="grid grid-cols-1 md:grid-cols-3 gap-2 pt-1">
+            ${ed.highlights.map(h => `<li class="text-[11px] text-slate-300 bg-black/25 border border-slate-700/60 rounded-lg px-2.5 py-2 leading-snug">• ${h}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+
+      const teamsOrder = ['townsfolk', 'outsider', 'minion', 'demon'];
+      const rolesHtml = teamsOrder
+        .filter(t => state.guideTeamFilter === 'all' || state.guideTeamFilter === t)
+        .map(team => {
+          const tm = TEAM_META[team];
+          const roles = ed.roles.filter(r =>
+            r.team === team &&
+            (!q || r.name.toLowerCase().includes(q) || r.en.toLowerCase().includes(q) || r.ability.toLowerCase().includes(q))
+          );
+          if (roles.length === 0) return '';
+
+          return `
+            <div class="space-y-2">
+              <div class="flex items-center gap-2 border-b border-slate-800 pb-1">
+                <span class="text-xs font-bold ${tm.colorClass}">${tm.label}</span>
+                <span class="text-[11px] text-slate-500">${tm.alignment} · ${roles.length}명</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                ${roles.map(r => `
+                  <div class="rounded-xl bg-[#171926] border border-slate-800 hover:border-slate-600 p-2.5 flex items-start gap-2.5 transition">
+                    <div class="w-9 h-9 rounded-lg ${tm.bgClass} border ${tm.borderClass} flex items-center justify-center text-lg shrink-0">${r.icon}</div>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="text-xs font-bold ${tm.colorClass} truncate">${r.name}</span>
+                        <span class="text-[10px] text-slate-500 shrink-0">${r.en}</span>
+                      </div>
+                      <p class="text-[11px] text-slate-300 leading-snug mt-1">${r.ability}</p>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      body.innerHTML = summaryHtml + rolesHtml;
+    }
+
+    // =========================================================================
+    // 5. EVENT BINDINGS & INIT
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function bindEvents() {
+      document.getElementById('btnCountMinus').addEventListener('click', () => {
+        if (state.playerCount > 5) {
+          state.playerCount--;
+          if (state.selectedSeat >= state.playerCount) state.selectedSeat = 0;
+          saveState();
+          renderAll();
+        }
+      });
+
+      document.getElementById('btnCountPlus').addEventListener('click', () => {
+        if (state.playerCount < 15) {
+          state.playerCount++;
+          saveState();
+          renderAll();
+        }
+      });
+
+      document.getElementById('btnPhasePrev').addEventListener('click', () => {
+        if (state.timelineIdx <= 0) return;
+        state.timeline[state.timelineIdx].seats = cloneSeats(state.seats);
+        state.timelineIdx--;
+        const snap = state.timeline[state.timelineIdx];
+        state.day = snap.day;
+        state.phase = snap.phase;
+        state.seats = cloneSeats(snap.seats);
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btnPhaseNext').addEventListener('click', () => {
+        state.timeline[state.timelineIdx].seats = cloneSeats(state.seats);
+        if (state.timelineIdx < state.timeline.length - 1) {
+          state.timelineIdx++;
+          const snap = state.timeline[state.timelineIdx];
+          state.day = snap.day;
+          state.phase = snap.phase;
+          state.seats = cloneSeats(snap.seats);
+        } else {
+          if (state.phase === 'day') {
+            state.phase = 'night';
+          } else {
+            state.phase = 'day';
+            state.day++;
+          }
+          state.timeline.push({
+            day: state.day,
+            phase: state.phase,
+            seats: cloneSeats(state.seats)
+          });
+          state.timelineIdx = state.timeline.length - 1;
+        }
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btnRestoreHere').addEventListener('click', () => {
+        if (state.timelineIdx >= state.timeline.length - 1) return;
+        state.timeline = state.timeline.slice(0, state.timelineIdx + 1);
+        saveState();
+        renderAll();
+        showToast(`${state.day}일차 ${state.phase === 'day' ? '낮' : '밤'} 시점으로 복원되었습니다.`);
+      });
+
+      document.getElementById('inspNameInput').addEventListener('input', (e) => {
+        state.seats[state.selectedSeat].name = e.target.value;
+        saveState();
+        renderSeatingArena();
+      });
+
+      document.getElementById('inspNoteInput').addEventListener('input', (e) => {
+        state.seats[state.selectedSeat].note = e.target.value;
+        saveState();
+        renderSeatingArena();
+      });
+
+      document.getElementById('btnToggleAlive').addEventListener('click', () => {
+        const s = state.seats[state.selectedSeat];
+        s.alive = !s.alive;
+        if (s.alive) s.ghostVoteUsed = false;
+        saveState();
+        renderSeatingArena();
+        renderInspector();
+      });
+
+      document.getElementById('btnToggleGhostVote').addEventListener('click', () => {
+        const s = state.seats[state.selectedSeat];
+        s.ghostVoteUsed = !s.ghostVoteUsed;
+        saveState();
+        renderSeatingArena();
+        renderInspector();
+      });
+
+      document.getElementById('btnToggleConfidence').addEventListener('click', () => {
+        const s = state.seats[state.selectedSeat];
+        s.confidence = s.confidence === 'confirmed' ? 'guess' : 'confirmed';
+        saveState();
+        renderSeatingArena();
+        renderInspector();
+      });
+
+      document.getElementById('btnClearRole').addEventListener('click', () => {
+        const s = state.seats[state.selectedSeat];
+        s.roleId = null;
+        s.confidence = 'guess';
+        saveState();
+        renderSeatingArena();
+        renderInspector();
+        renderRolePicker();
+      });
+
+      document.getElementById('pickerSearch').addEventListener('input', (e) => {
+        state.pickerSearch = e.target.value;
+        renderRolePicker();
+      });
+
+      const resetModal = document.getElementById('resetModal');
+      document.getElementById('btnResetConfirm').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+      document.getElementById('btnResetCancel').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      document.getElementById('btnResetExecute').addEventListener('click', () => {
+        state.day = 1;
+        state.phase = 'day';
+        state.selectedSeat = 0;
+        const fresh = Array.from({ length: 15 }, (_, i) => createEmptySeat(i));
+        state.seats = fresh;
+        state.timeline = [{ day: 1, phase: 'day', seats: cloneSeats(fresh) }];
+        state.timelineIdx = 0;
+        saveState();
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        renderAll();
+      });
+
+      function showToast(msg) {
+        const toast = document.getElementById('toastBanner');
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(() => toast.classList.add('hidden'), 2400);
+      }
+
+      function updateFullscreenIcon() {
+        const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        const btn = document.getElementById('btnFullscreen');
+        if (!btn) return;
+        btn.title = isFs ? '전체화면 종료' : '전체화면 전환';
+        btn.innerHTML = `<i data-lucide="${isFs ? 'minimize' : 'maximize'}" class="w-4 h-4"></i>`;
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      document.getElementById('btnFullscreen').addEventListener('click', async () => {
+        const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        try {
+          if (!isFs) {
+            const el = document.documentElement;
+            if (el.requestFullscreen) {
+              await el.requestFullscreen();
+            } else if (el.webkitRequestFullscreen) {
+              el.webkitRequestFullscreen();
+            } else {
+              showToast('이 브라우저에서는 전체화면 API를 지원하지 않습니다.');
+            }
+          } else {
+            if (document.exitFullscreen) {
+              await document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+              document.webkitExitFullscreen();
+            }
+          }
+        } catch (err) {
+          showToast('현재 환경에서는 전체화면 전환이 제한되어 있습니다.');
+        }
+        updateFullscreenIcon();
+      });
+
+      const onFsChange = () => {
+        updateFullscreenIcon();
+        setTimeout(() => {
+          syncAppHeight();
+          renderSeatingArena();
+        }, 60);
+      };
+      document.addEventListener('fullscreenchange', onFsChange);
+      document.addEventListener('webkitfullscreenchange', onFsChange);
+
+      const roleSetupModal = document.getElementById('roleSetupModal');
+      document.getElementById('btnOpenRoleSetup').addEventListener('click', () => {
+        renderRoleSetupModal();
+        roleSetupModal.classList.remove('hidden');
+        roleSetupModal.classList.add('flex');
+      });
+      const closeRoleSetup = () => {
+        roleSetupModal.classList.add('hidden');
+        roleSetupModal.classList.remove('flex');
+      };
+      document.getElementById('btnCloseRoleSetup').addEventListener('click', closeRoleSetup);
+      document.getElementById('btnRoleSetupApply').addEventListener('click', () => {
+        closeRoleSetup();
+        renderAll();
+      });
+      document.getElementById('btnRoleSetupStartNew').addEventListener('click', () => {
+        state.day = 1;
+        state.phase = 'day';
+        state.selectedSeat = 0;
+        const fresh = Array.from({ length: 15 }, (_, i) => createEmptySeat(i));
+        state.seats = fresh;
+        state.timeline = [{ day: 1, phase: 'day', seats: cloneSeats(fresh) }];
+        state.timelineIdx = 0;
+        saveState();
+        closeRoleSetup();
+        renderAll();
+        showToast('선택한 직업 설정으로 새 게임을 시작합니다.');
+      });
+      document.getElementById('btnRoleSetupAllOn').addEventListener('click', () => {
+        state.disabledRolesByEdition[state.edition] = [];
+        saveState();
+        renderRoleSetupModal();
+        renderHeader();
+        renderRolePicker();
+      });
+      document.getElementById('btnRoleSetupAllOff').addEventListener('click', () => {
+        state.disabledRolesByEdition[state.edition] = EDITIONS[state.edition].roles.map(r => r.id);
+        saveState();
+        renderRoleSetupModal();
+        renderHeader();
+        renderRolePicker();
+      });
+      roleSetupModal.addEventListener('click', (e) => {
+        if (e.target === roleSetupModal) closeRoleSetup();
+      });
+
+      const guideModal = document.getElementById('guideModal');
+      document.getElementById('btnOpenGuide').addEventListener('click', () => {
+        state.guideEdition = state.edition;
+        renderGuideModal();
+        guideModal.classList.remove('hidden');
+        guideModal.classList.add('flex');
+      });
+      document.getElementById('btnCloseGuide').addEventListener('click', () => {
+        guideModal.classList.add('hidden');
+        guideModal.classList.remove('flex');
+      });
+      guideModal.addEventListener('click', (e) => {
+        if (e.target === guideModal) {
+          guideModal.classList.add('hidden');
+          guideModal.classList.remove('flex');
+        }
+      });
+      document.getElementById('guideSearch').addEventListener('input', (e) => {
+        state.guideSearch = e.target.value;
+        renderGuideModal();
+      });
+
+      const arena = document.getElementById('seatingArena');
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(() => {
+          renderSeatingArena();
+        });
+        ro.observe(arena);
+      } else {
+        window.addEventListener('resize', renderSeatingArena);
+      }
+    }
+
+    function syncAppHeight() {
+      const vh = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-height', `${Math.floor(vh)}px`);
+    }
+
+    window.addEventListener('resize', syncAppHeight);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncAppHeight);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncAppHeight();
+      loadState();
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
